@@ -1,0 +1,74 @@
+package handler
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/fmulet/devboard/internal/domain"
+	"github.com/fmulet/devboard/internal/validator"
+)
+
+type errorResponse struct {
+	Error   string                      `json:"error"`
+	Details []validator.ValidationError `json:"details,omitempty"`
+}
+
+// RespondError sends a JSON response with the given status and error message.
+func RespondError(writter http.ResponseWriter, request *http.Request, logger *slog.Logger, err error) {
+	var status int
+	var message string
+
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		status = http.StatusNotFound
+		message = "not found"
+	case errors.Is(err, domain.ErrAlreadyExists):
+		status = http.StatusConflict
+		message = "already exists"
+	case errors.Is(err, domain.ErrForbidden):
+		status = http.StatusForbidden
+		message = "forbidden"
+	case errors.Is(err, domain.ErrInvalidInput):
+		status = http.StatusBadRequest
+		message = "invalid input"
+	case errors.Is(err, domain.ErrUnauthorized):
+		status = http.StatusUnauthorized
+		message = "unauthorized"
+	default:
+		status = http.StatusInternalServerError
+		message = "internal server error"
+		logger.ErrorContext(request.Context(), "internal server error",
+			slog.Any("error", err),
+			slog.String("path", request.URL.Path))
+
+	}
+
+	respondJSON(writter, status, errorResponse{Error: message})
+
+}
+
+// ResponseJSON sends a JSON response with the given status and data.
+func ResponseJSON(writter http.ResponseWriter, status int, data any) error {
+	respondJSON(writter, status, data)
+	return nil
+}
+
+// RespondValidationError sends a JSON response with the given status and validation errors.
+func RespondValidationError(writter http.ResponseWriter, errors []validator.ValidationError) error {
+	respondJSON(writter, http.StatusBadRequest, errorResponse{Error: "validation error", Details: errors})
+	return nil
+}
+
+func respondJSON(writter http.ResponseWriter, status int, data any) {
+	writter.Header().Set("Content-Type", "application/json")
+	writter.WriteHeader(status)
+
+	if data != nil {
+		_ = json.NewEncoder(writter).Encode(data)
+	}
+
+	_, _ = writter.Write([]byte(""))
+
+}

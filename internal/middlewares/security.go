@@ -1,0 +1,46 @@
+package middlewares
+
+import (
+	"net/http"
+	"strings"
+)
+
+// SecurityConfig holds the configuration for the security middleware
+type SecurityConfig struct {
+	AllowedOrigins []string
+}
+
+// SecurityHeaders is a middleware that sets security headers
+func SecurityHeaders(config SecurityConfig) Middleware {
+	allowedOrigins := make(map[string]bool, len(config.AllowedOrigins))
+	for _, origin := range config.AllowedOrigins {
+		allowedOrigins[origin] = true
+	}
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if origin, ok := allowedOrigins[r.Header.Get("Origin")]; ok && origin {
+				w.Header().Set("Access-Control-Allow-Origin", r.Header.Get("Origin"))
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+				w.Header().Set("Access-Control-Max-Age", "86400")
+			}
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("X-Frame-Options", "DENY")
+
+			if !strings.HasPrefix(r.Host, "localhost") {
+				w.Header().Set("Strict-Transport-Security", "max-age=31536000;includeSubDomains")
+			}
+
+			w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+			w.Header().Set("Permission-Policy", "camera=(), microphone=(), geolocation=()")
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}

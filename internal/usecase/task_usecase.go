@@ -1,0 +1,92 @@
+package usecase
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/fmulet/devboard/internal/domain"
+)
+
+// TaskCommandRepository defines the interface for task command operations.
+type TaskCommandRepository interface {
+	Create(ctx context.Context, task *domain.Task) error
+	Update(ctx context.Context, task *domain.Task) error
+}
+
+// TaskQueryRepository defines the interface for task query operations.
+type TaskQueryRepository interface {
+	GetByID(ctx context.Context, taskID string) (*domain.Task, error)
+	ListByProjectID(ctx context.Context, projectID string) ([]*domain.Task, error)
+}
+
+// TaskUseCase defines the use case for task operations.
+type TaskUseCase struct {
+	commands TaskCommandRepository
+	queries  TaskQueryRepository
+}
+
+// NewTaskUseCase creates a new TaskUseCase with the given command and query repositories.
+func NewTaskUseCase(commands TaskCommandRepository, queries TaskQueryRepository) *TaskUseCase {
+	return &TaskUseCase{
+		commands: commands,
+		queries:  queries,
+	}
+}
+
+// Create creates a new task using the command repository.
+func (uc *TaskUseCase) Create(ctx context.Context, projectID, title, createBy string) (*domain.Task, error) {
+	task := domain.NewTask(projectID, title, createBy)
+	if err := uc.commands.Create(ctx, task); err != nil {
+		return nil, fmt.Errorf("task creating: %w", err)
+	}
+	return task, nil
+}
+
+// UpdateTaskStatus updates the status of a task using the command repository.
+func (uc *TaskUseCase) UpdateTaskStatus(ctx context.Context, taskID string, status domain.TaskStatus) (*domain.Task, error) {
+	task, err := uc.queries.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("task not found: %w", err)
+	}
+	if err := task.MoveToStatus(status); err != nil {
+		return nil, fmt.Errorf("task updating: %w", err)
+	}
+	if err := uc.commands.Update(ctx, task); err != nil {
+		return nil, fmt.Errorf("task updating: %w", err)
+	}
+	return task, nil
+}
+
+// ListByProjectID lists all tasks for a given project ID using the query repository.
+func (uc *TaskUseCase) ListByProjectID(ctx context.Context, projectID string) ([]*domain.Task, error) {
+	tasks, err := uc.queries.ListByProjectID(ctx, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("task listing: %w", err)
+	}
+	return tasks, nil
+}
+
+// Assign assigns a task to a user using the command repository.
+func (uc *TaskUseCase) Assign(ctx context.Context, taskID, userID string) (*domain.Task, error) {
+
+	task, err := uc.queries.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("task not found: %w", err)
+	}
+	if err := task.AssignTo(userID); err != nil {
+		return nil, fmt.Errorf("task assigning: %w", err)
+	}
+	if err := uc.commands.Update(ctx, task); err != nil {
+		return nil, fmt.Errorf("task assigning: %w", err)
+	}
+	return task, nil
+}
+
+// GetTask retrieves a task by its ID using the query repository.
+func (uc *TaskUseCase) GetTask(ctx context.Context, taskID string) (*domain.Task, error) {
+	task, err := uc.queries.GetByID(ctx, taskID)
+	if err != nil {
+		return nil, fmt.Errorf("task not found: %w", err)
+	}
+	return task, nil
+}
