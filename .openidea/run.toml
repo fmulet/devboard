@@ -1,0 +1,8 @@
+[[configurations]]
+id = "user:go-build-api"
+name = "go build api/"
+kind = "go"
+command = "go"
+args = ["build", "github.com/fmulet/devboard/cmd/api"]
+debug-adapter = "delve"
+params = { goKind = "build", runAfterBuild = "true", scope = "package", target = "github.com/fmulet/devboard/cmd/api" }
