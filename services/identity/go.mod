@@ -1,3 +1,3 @@
 module github.com/fmulet/devboard/services/identity
 
-go 1.27.0
+go 1.27.5
