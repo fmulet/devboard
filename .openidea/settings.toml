@@ -1,3 +1,7 @@
 [languages.go]
 gofumpt = true
 goroot = ""
+
+[database]
+sqlDialectRules = [{ dialect = "postgres", kind = "file", match = "services/identity/internal/repository/postgres/schema/users.sql" }, { dialect = "postgres", kind = "file", match = "services/identity/internal/repository/postgres/queries/users.sql" }]
+resolutionScopes = [{ dataSource = "", path = "", schema = "" }]
