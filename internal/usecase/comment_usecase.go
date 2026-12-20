@@ -1,3 +1,4 @@
+// Package usecase define las operaciones de comentarios.
 package usecase
 
 import (
@@ -49,7 +50,6 @@ func (uc *CommentUseCase) CreateComment(ctx context.Context, taskID, authorID, c
 
 // ListTaskComments lista los comentarios de una tarea
 func (uc *CommentUseCase) ListTaskComments(ctx context.Context, taskID string) ([]*domain.Comment, error) {
-
 	comments, err := uc.commentRepo.ListByTask(ctx, taskID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list comments: %w", err)
