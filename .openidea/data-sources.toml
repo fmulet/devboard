@@ -1,0 +1,35 @@
+[[data-source]]
+comment = ""
+database = "devboard"
+driver = "postgres"
+host = "localhost"
+id = "3c5a1c1a-460f-47cc-98a0-96874610018c"
+name = "devboard"
+port = 5432
+properties = []
+readOnly = false
+savePassword = false
+ssl = "prefer"
+sslCaFile = ""
+sslCertFile = ""
+sslKeyFile = ""
+url = "jdbc:postgresql://localhost:5432/devboard"
+urlOnly = false
+user = "postgres"
+vendor = ""
+
+[data-source.introspection]
+allDatabases = true
+allSchemas = true
+databases = []
+objectFilter = ""
+schemas = []
+showSystem = false
+showTemplates = false
+
+[data-source.options]
+defaultSchema = ""
+singleDatabase = false
+startupScript = ""
+timeZone = ""
+transaction = "auto"

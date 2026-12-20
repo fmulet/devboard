@@ -6,3 +6,10 @@ command = "go"
 args = ["build", "github.com/fmulet/devboard/cmd/api"]
 debug-adapter = "delve"
 params = { goKind = "build", runAfterBuild = "true", scope = "package", target = "github.com/fmulet/devboard/cmd/api" }
+
+[[configurations]]
+id = "docker:compose:docker-compose.yaml"
+name = "docker-compose.yaml: Compose Deployment"
+kind = "docker-compose"
+command = "docker compose -f docker-compose.yaml up -d"
+params = { connection = "default", detach = "true", files = "docker-compose.yaml" }
