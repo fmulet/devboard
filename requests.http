@@ -91,7 +91,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "name": "DevBoard Workspace",
+  "name": "DevBoard Workspace 1",
   "description": "Workspace for local API testing"
 }
 
