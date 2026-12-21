@@ -3,10 +3,12 @@ APP_NAME=devboard
 MAIN_PATH=./cmd/api
 MIGRATE_PATH=./migrations
 DB_URL=postgresql://postgres:password@localhost:5432/devboard?sslmode=disable
+IDENTITY_MIGRATE_PATH=./services/identity/migrations
+IDENTITY_DB_URL=postgresql://identity:identity@localhost:5433/identity?sslmode=disable
 REDIS_ADDR=localhost:6379
 JWT_SECRET=dev-secret-key-change-in-production-min-32-chars
 
-.PHONY: run build test lint migrate-up migrate-down migrate-create generate tidy help docs
+.PHONY: run build test lint migrate-up migrate-identity-up migrate-down migrate-create generate tidy help docs dev-init
 
 ## run: correr la aplicación
 run:
@@ -27,6 +29,10 @@ lint:
 ## migrate-up: aplicar todas las migraciones pendientes
 migrate-up:
 	migrate -path $(MIGRATE_PATH) -database "$(DB_URL)" up
+
+## migrate-identity-up: aplicar migraciones de Identity
+migrate-identity-up:
+	migrate -path $(IDENTITY_MIGRATE_PATH) -database "$(IDENTITY_DB_URL)" up
 
 ## migrate-down: revertir la última migración
 migrate-down:
@@ -53,6 +59,12 @@ help:
 ## docker-up: levantar los servicios de desarrollo
 docker-up:
 	docker compose up -d
+
+## dev-init: levantar dependencias y aplicar migraciones
+dev-init:
+	docker compose up -d --wait
+	migrate -path $(MIGRATE_PATH) -database "$(DB_URL)" up
+	migrate -path $(IDENTITY_MIGRATE_PATH) -database "$(IDENTITY_DB_URL)" up
 
 ## docker-down: detener los servicios de desarrollo
 docker-down:

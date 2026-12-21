@@ -15,7 +15,7 @@ type Config struct {
 func Load() (Config, error) {
 	cfg := Config{
 		HTTPAddr:    envOrDefault("IDENTITY_HTTP_ADDR", ":8081"),
-		DatabaseURL: envOrDefault("IDENTITY_DATABASE_URL", "postgresql://postgres:password@localhost:5432/devboard?sslmode=disable"),
+		DatabaseURL: envOrDefault("IDENTITY_DATABASE_URL", "postgresql://identity:identity@localhost:5433/identity?sslmode=disable"),
 		RedisAddr:   envOrDefault("REDIS_ADDR", "localhost:6379"),
 		JWTSecret:   envOrDefault("JWT_SECRET", "dev-secret-key-change-in-production-min-32-chars"),
 	}

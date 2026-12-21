@@ -20,7 +20,6 @@ type Server struct {
 
 // New creates a new Server instance with the given address.
 func New(addr string, options ...Option) *Server {
-
 	cfg := defaultConfig()
 	for _, opt := range options {
 		opt(&cfg)
@@ -81,8 +80,8 @@ func (server *Server) RegisterRoutes(pattern string, handler http.Handler) {
 	server.mux.Handle(pattern, handler)
 }
 
-func (server *Server) ServeHTTP(writter http.ResponseWriter, request *http.Request) {
-	server.mux.ServeHTTP(writter, request)
+func (server *Server) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	server.mux.ServeHTTP(writer, request)
 }
 
 // Use applies a middleware to the server.

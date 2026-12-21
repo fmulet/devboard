@@ -1,3 +1,4 @@
+// Package postgres provides a PostgreSQL connection pool.
 package postgres
 
 import (
