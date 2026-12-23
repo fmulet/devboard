@@ -3,18 +3,24 @@ APP_NAME=devboard
 MAIN_PATH=./cmd/api
 MIGRATE_PATH=./migrations
 DB_URL=postgresql://postgres:password@localhost:5432/devboard?sslmode=disable
+IDENTITY_MAIN_PATH=./services/identity/cmd/api
 IDENTITY_MIGRATE_PATH=./services/identity/migrations
 IDENTITY_DB_URL=postgresql://identity:identity@localhost:5433/identity?sslmode=disable
 REDIS_ADDR=localhost:6379
 JWT_SECRET=dev-secret-key-change-in-production-min-32-chars
 WORKSPACE_MAIN_PATH=./services/workspace/cmd/api
 WORKSPACE_DB_URL=postgresql://workspace:workspace@localhost:5434/workspace?sslmode=disable
+WORKSPACE_MIGRATE_PATH=./services/workspace/migrations
 
 .PHONY: run run-workspace check-monolith-imports build test lint migrate-up migrate-identity-up migrate-down migrate-create generate tidy help docs dev-init
 
 ## run: correr la aplicación
 run:
 	GO_ENV=debug DATABASE_URL=$(DB_URL) JWT_SECRET=$(JWT_SECRET) REDIS_ADDR=$(REDIS_ADDR) go run $(MAIN_PATH)/main.go
+
+## run-workspace: correr el Workspace Service
+run-identity:
+	IDENTITY_HTTP_ADDR=:8081 IDENTITY_DATABASE_URL=$(IDENTITY_DB_URL) JWT_SECRET=$(JWT_SECRET) go run $(IDENTITY_MAIN_PATH)/main.go
 
 ## run-workspace: correr el Workspace Service
 run-workspace:
@@ -51,6 +57,11 @@ migrate-up:
 migrate-identity-up:
 	migrate -path $(IDENTITY_MIGRATE_PATH) -database "$(IDENTITY_DB_URL)" up
 
+## migrate-workspace-up: aplicar migraciones de Workspace
+migrate-workspace-up:
+	migrate -path $(WORKSPACE_MIGRATE_PATH) -database "$(WORKSPACE_DB_URL)" up
+
+
 ## migrate-down: revertir la última migración
 migrate-down:
 	migrate -path $(MIGRATE_PATH) -database "$(DB_URL)" down 1
@@ -58,6 +69,10 @@ migrate-down:
 ## migrate-create: crea una nueva migración (OJO para usarlo su uso es: make migrate-create name=create_users)
 migrate-create:
 	migrate create -ext sql -dir migrations -seq $(name)
+
+## migrate-create-workspace: crea una nueva migración workspace (OJO para usarlo su uso es: make migrate-create name=create_users)
+migrate-create-workspace:
+	migrate create -ext sql -dir $(WORKSPACE_MIGRATE_PATH) -seq $(name)	
 
 ## generate: correr go generate en todo el proyecto
 generate:

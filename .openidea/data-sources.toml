@@ -71,3 +71,40 @@ singleDatabase = false
 startupScript = ""
 timeZone = ""
 transaction = "auto"
+
+[[data-source]]
+color = "orange"
+comment = ""
+database = "workspace"
+driver = "postgres"
+host = "localhost"
+id = "4807cf5f-b5a9-4120-ad8c-92e044efd1d5"
+name = "workspace"
+port = 5434
+properties = []
+readOnly = false
+savePassword = true
+ssl = "prefer"
+sslCaFile = ""
+sslCertFile = ""
+sslKeyFile = ""
+url = ""
+urlOnly = false
+user = "workspace"
+vendor = ""
+
+[data-source.introspection]
+allDatabases = true
+allSchemas = true
+databases = []
+objectFilter = ""
+schemas = []
+showSystem = false
+showTemplates = false
+
+[data-source.options]
+defaultSchema = ""
+singleDatabase = false
+startupScript = ""
+timeZone = ""
+transaction = "auto"
