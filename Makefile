@@ -7,12 +7,29 @@ IDENTITY_MIGRATE_PATH=./services/identity/migrations
 IDENTITY_DB_URL=postgresql://identity:identity@localhost:5433/identity?sslmode=disable
 REDIS_ADDR=localhost:6379
 JWT_SECRET=dev-secret-key-change-in-production-min-32-chars
+WORKSPACE_MAIN_PATH=./services/workspace/cmd/api
+WORKSPACE_DB_URL=postgresql://workspace:workspace@localhost:5434/workspace?sslmode=disable
 
-.PHONY: run build test lint migrate-up migrate-identity-up migrate-down migrate-create generate tidy help docs dev-init
+.PHONY: run run-workspace check-monolith-imports build test lint migrate-up migrate-identity-up migrate-down migrate-create generate tidy help docs dev-init
 
 ## run: correr la aplicación
 run:
 	GO_ENV=debug DATABASE_URL=$(DB_URL) JWT_SECRET=$(JWT_SECRET) REDIS_ADDR=$(REDIS_ADDR) go run $(MAIN_PATH)/main.go
+
+## run-workspace: correr el Workspace Service
+run-workspace:
+	WORKSPACE_HTTP_ADDR=:8082 WORKSPACE_DATABASE_URL=$(WORKSPACE_DB_URL) JWT_SECRET=$(JWT_SECRET) go run $(WORKSPACE_MAIN_PATH)/main.go
+
+## check-monolith-imports: detectar servicios que importan paquetes del monolito
+check-monolith-imports:
+	@matches="$$(rg -n 'github\.com/fmulet/devboard/internal/' services --glob '*.go' || true)"; \
+	if [ -n "$$matches" ]; then \
+		echo "Se encontraron imports del monolito en services/:"; \
+		echo "$$matches"; \
+		exit 1; \
+	else \
+		echo "OK: no hay imports del monolito en services/"; \
+	fi
 
 ## build: compilar el binario
 build:

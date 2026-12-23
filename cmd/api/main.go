@@ -65,21 +65,15 @@ func main() {
 	}
 
 	taskRepo := pgrepo.NewTaskRepository(pool)
-	workspaceRepo := pgrepo.NewWorkspaceRepository(pool)
-	projectRepo := pgrepo.NewProjectRepository(pool)
 	commentRepo := pgrepo.NewCommentRepository(pool)
 
 	taskUseCase := usecase.NewTaskUseCase(taskRepo, taskRepo)
-	workspaceUseCase := usecase.NewWorkspaceUseCase(workspaceRepo)
-	projectUseCase := usecase.NewProjectUseCase(projectRepo, workspaceRepo)
 	commentUseCase := usecase.NewCommentUseCase(commentRepo, taskRepo)
 
 	validate := validator.NewValidator()
 
 	healthHandler := handler.NewHealthHandler()
 	taskHandler := handler.NewTaskHandler(taskUseCase, validate, log)
-	workspaceHandler := handler.NewWorkspaceHandler(workspaceUseCase, validate, log)
-	projectHandler := handler.NewProjectHandler(projectUseCase, validate, log)
 	commentHandler := handler.NewCommentHandler(commentUseCase, validate, log)
 
 	notifier := notification.NewLogNotifier(log)
@@ -100,18 +94,9 @@ func main() {
 	srv.RegisterRoutes("GET /api/v1/tasks/{id}", middlewares.Chain(http.HandlerFunc(taskHandler.GetTask), authMW))
 	srv.RegisterRoutes("GET /api/v1/projects/{id}/tasks", middlewares.Chain(http.HandlerFunc(taskHandler.ListByProjectID), authMW))
 	srv.RegisterRoutes("PUT /api/v1/tasks/{id}/assign", middlewares.Chain(http.HandlerFunc(taskHandler.Assign), authMW))
-	srv.RegisterRoutes("POST /api/v1/projects", middlewares.Chain(http.HandlerFunc(projectHandler.Create), authMW))
-	srv.RegisterRoutes("GET /api/v1/projects/{id}", middlewares.Chain(http.HandlerFunc(projectHandler.Get), authMW))
-	srv.RegisterRoutes("GET /api/v1/workspaces/{id}/projects", middlewares.Chain(http.HandlerFunc(projectHandler.ListByWorkspace), authMW))
 	srv.RegisterRoutes("POST /api/v1/tasks/{id}/comments", middlewares.Chain(http.HandlerFunc(commentHandler.Create), authMW))
 	srv.RegisterRoutes("GET /api/v1/tasks/{id}/comments", middlewares.Chain(http.HandlerFunc(commentHandler.ListByTask), authMW))
 	srv.RegisterRoutes("DELETE /api/v1/comments/{id}", middlewares.Chain(http.HandlerFunc(commentHandler.Delete), authMW))
-	srv.RegisterRoutes("POST /api/v1/workspaces", middlewares.Chain(http.HandlerFunc(workspaceHandler.Create), authMW))
-	srv.RegisterRoutes("GET /api/v1/workspaces/{id}", middlewares.Chain(http.HandlerFunc(workspaceHandler.Get), authMW))
-	srv.RegisterRoutes("GET /api/v1/workspaces", middlewares.Chain(http.HandlerFunc(workspaceHandler.List), authMW))
-	srv.RegisterRoutes("POST /api/v1/workspaces/{id}/members", middlewares.Chain(http.HandlerFunc(workspaceHandler.AddMember), authMW))
-	srv.RegisterRoutes("DELETE /api/v1/workspaces/{id}/members/{userID}", middlewares.Chain(http.HandlerFunc(workspaceHandler.RemoveMember), authMW))
-	srv.RegisterRoutes("GET /api/v1/workspaces/{id}/members", middlewares.Chain(http.HandlerFunc(workspaceHandler.ListMembers), authMW))
 
 	srv.UseChain(
 		middlewares.Recovery(log),
