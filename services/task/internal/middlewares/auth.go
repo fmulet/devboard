@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/fmulet/devboard/internal/auth"
-	"github.com/fmulet/devboard/internal/domain"
+	"github.com/fmulet/devboard/services/workspace/internal/auth"
+	"github.com/fmulet/devboard/services/workspace/internal/domain"
 )
 
 type contextKey string
@@ -17,8 +17,12 @@ const (
 	claimsKey contextKey = "auth_claims"
 )
 
+type tokenVerifier interface {
+	VerifyToken(token string) (*auth.Claims, error)
+}
+
 // RequireAuth is a middleware that requires a valid JWT token in the Authorization header.
-func RequireAuth(jwtManager *auth.JWTManager, logger *slog.Logger) Middleware {
+func RequireAuth(verifier tokenVerifier, logger *slog.Logger) Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token, err := extractBearerToken(r)
@@ -27,7 +31,7 @@ func RequireAuth(jwtManager *auth.JWTManager, logger *slog.Logger) Middleware {
 				return
 			}
 
-			claims, err := jwtManager.VerifyToken(token)
+			claims, err := verifier.VerifyToken(token)
 			if err != nil {
 				respondAuthError(w, r, logger, http.StatusUnauthorized, "Unauthorized", "Token inválido")
 				return

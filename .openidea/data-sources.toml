@@ -108,3 +108,40 @@ singleDatabase = false
 startupScript = ""
 timeZone = ""
 transaction = "auto"
+
+[[data-source]]
+color = "yellow"
+comment = ""
+database = "task"
+driver = "postgres"
+host = "localhost"
+id = "342d7318-6198-494a-89f4-1fc63b58707f"
+name = "task"
+port = 5435
+properties = []
+readOnly = false
+savePassword = true
+ssl = "prefer"
+sslCaFile = ""
+sslCertFile = ""
+sslKeyFile = ""
+url = ""
+urlOnly = false
+user = "task"
+vendor = ""
+
+[data-source.introspection]
+allDatabases = true
+allSchemas = true
+databases = []
+objectFilter = ""
+schemas = []
+showSystem = false
+showTemplates = false
+
+[data-source.options]
+defaultSchema = ""
+singleDatabase = false
+startupScript = ""
+timeZone = ""
+transaction = "auto"

@@ -1,11 +1,11 @@
 ### Variables
 @identityUrl = http://localhost:8081
 @workspaceUrl = http://localhost:8082
+@taskUrl = http://localhost:8083
 @monolithUrl = http://localhost:8080
 @email = ana@example.com
 @password = Password123!
 @userName = DevBoard User
-@taskId = replace-with-task-id
 
 ### Identity - health
 GET {{identityUrl}}/health
@@ -162,8 +162,12 @@ if (response.body.data && response.body.data.length > 0) {
 }
 %}
 
-### Monolith - create task
-POST {{monolithUrl}}/api/v1/tasks
+### Task - health
+GET {{taskUrl}}/health
+Accept: application/json
+
+### Task - create task
+POST {{taskUrl}}/api/v1/tasks
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -172,18 +176,20 @@ Content-Type: application/json
   "title": "Validate the API"
 }
 
-### Monolith - get task
-GET {{monolithUrl}}/api/v1/tasks/{{taskId}}
+> {% client.global.set("taskId", response.body.id); %}
+
+### Task - get task
+GET {{taskUrl}}/api/v1/tasks/{{taskId}}
 Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-### Monolith - list project tasks
-GET {{monolithUrl}}/api/v1/projects/{{projectId}}/tasks
+### Task - list project tasks
+GET {{taskUrl}}/api/v1/projects/{{projectId}}/tasks
 Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-### Monolith - update task status
-PUT {{monolithUrl}}/api/v1/tasks/{{taskId}}/status
+### Task - update task status
+PUT {{taskUrl}}/api/v1/tasks/{{taskId}}/status
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -191,8 +197,8 @@ Content-Type: application/json
   "status": "in-progress"
 }
 
-### Monolith - assign task
-PUT {{monolithUrl}}/api/v1/tasks/{{taskId}}/assign
+### Task - assign task
+PUT {{taskUrl}}/api/v1/tasks/{{taskId}}/assign
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -200,8 +206,8 @@ Content-Type: application/json
   "assignee_id": "{{userId}}"
 }
 
-### Monolith - create comment
-POST {{monolithUrl}}/api/v1/tasks/{{taskId}}/comments
+### Task - create comment
+POST {{taskUrl}}/api/v1/tasks/{{taskId}}/comments
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
@@ -211,11 +217,11 @@ Content-Type: application/json
 
 > {% client.global.set("commentId", response.body.id); %}
 
-### Monolith - list task comments
-GET {{monolithUrl}}/api/v1/tasks/{{taskId}}/comments
+### Task - list task comments
+GET {{taskUrl}}/api/v1/tasks/{{taskId}}/comments
 Authorization: Bearer {{accessToken}}
 Accept: application/json
 
-### Monolith - delete comment
-DELETE {{monolithUrl}}/api/v1/comments/{{commentId}}
+### Task - delete comment
+DELETE {{taskUrl}}/api/v1/comments/{{commentId}}
 Authorization: Bearer {{accessToken}}

@@ -9,8 +9,6 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-
-	"github.com/fmulet/devboard/internal/middlewares"
 )
 
 // Server is the HTTP server for the DevBoard application.
@@ -22,7 +20,6 @@ type Server struct {
 
 // New creates a new Server instance with the given address.
 func New(addr string, options ...Option) *Server {
-
 	cfg := defaultConfig()
 	for _, opt := range options {
 		opt(&cfg)
@@ -83,8 +80,8 @@ func (server *Server) RegisterRoutes(pattern string, handler http.Handler) {
 	server.mux.Handle(pattern, handler)
 }
 
-func (server *Server) ServeHTTP(writter http.ResponseWriter, request *http.Request) {
-	server.mux.ServeHTTP(writter, request)
+func (server *Server) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	server.mux.ServeHTTP(writer, request)
 }
 
 // Use applies a middleware to the server.
@@ -93,6 +90,6 @@ func (server *Server) Use(middleware func(http.Handler) http.Handler) {
 }
 
 // UseChain applies a chain of middlewares to the server.
-func (server *Server) UseChain(middlewaresParams ...middlewares.Middleware) {
+/* func (server *Server) UseChain(middlewaresParams ...middlewares.Middleware) {
 	server.httpServer.Handler = middlewares.Chain(server.httpServer.Handler, middlewaresParams...)
-}
+} */
