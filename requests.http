@@ -6,6 +6,7 @@
 @email = ana@example.com
 @password = Password123!
 @userName = DevBoard User
+@assigneeId = 26ef27f6-c6d4-42a8-8ca9-4fdd3d7e727a
 
 ### Identity - health
 GET {{identityUrl}}/health
@@ -188,13 +189,19 @@ GET {{taskUrl}}/api/v1/projects/{{projectId}}/tasks
 Authorization: Bearer {{accessToken}}
 Accept: application/json
 
+> {%
+if (response.body.data && response.body.data.length > 0) {
+  client.global.set("taskId", response.body.data[0].id);
+}
+%}
+
 ### Task - update task status
 PUT {{taskUrl}}/api/v1/tasks/{{taskId}}/status
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "status": "in-progress"
+  "status": "in_progress"
 }
 
 ### Task - assign task
@@ -203,7 +210,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "assignee_id": "{{userId}}"
+  "assignee_id": "{{assigneeId}}"
 }
 
 ### Task - create comment

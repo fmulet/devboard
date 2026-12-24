@@ -42,6 +42,7 @@ type createTaskRequest struct {
 }
 
 type createTaskResponse struct {
+	ID        string `json:"id"`
 	ProjectID string `json:"project_id"`
 	Title     string `json:"title"`
 }
@@ -114,7 +115,11 @@ func (h *TaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 		RespondError(w, r, h.logger, err)
 		return
 	}
-	if err := ResponseJSON(w, http.StatusCreated, createTaskResponse{ProjectID: task.ProjectID, Title: task.Title}); err != nil {
+	if err := ResponseJSON(w, http.StatusCreated, createTaskResponse{
+		ID:        task.ID,
+		ProjectID: task.ProjectID,
+		Title:     task.Title,
+	}); err != nil {
 		h.logger.ErrorContext(
 			r.Context(),
 			"write task response error",
