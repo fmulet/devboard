@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/fmulet/devboard/internal/domain"
-	"github.com/fmulet/devboard/internal/validator"
+	"github.com/fmulet/devboard/services/task/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/validator"
 )
 
 type errorResponse struct {
@@ -16,7 +16,7 @@ type errorResponse struct {
 }
 
 // RespondError sends a JSON response with the given status and error message.
-func RespondError(writter http.ResponseWriter, request *http.Request, logger *slog.Logger, err error) {
+func RespondError(writer http.ResponseWriter, request *http.Request, logger *slog.Logger, err error) {
 	var status int
 	var message string
 
@@ -45,30 +45,28 @@ func RespondError(writter http.ResponseWriter, request *http.Request, logger *sl
 
 	}
 
-	respondJSON(writter, status, errorResponse{Error: message})
-
+	respondJSON(writer, status, errorResponse{Error: message})
 }
 
 // ResponseJSON sends a JSON response with the given status and data.
-func ResponseJSON(writter http.ResponseWriter, status int, data any) error {
-	respondJSON(writter, status, data)
+func ResponseJSON(writer http.ResponseWriter, status int, data any) error {
+	respondJSON(writer, status, data)
 	return nil
 }
 
 // RespondValidationError sends a JSON response with the given status and validation errors.
-func RespondValidationError(writter http.ResponseWriter, errors []validator.ValidationError) error {
-	respondJSON(writter, http.StatusBadRequest, errorResponse{Error: "validation error", Details: errors})
+func RespondValidationError(writer http.ResponseWriter, errors []validator.ValidationError) error {
+	respondJSON(writer, http.StatusBadRequest, errorResponse{Error: "validation error", Details: errors})
 	return nil
 }
 
-func respondJSON(writter http.ResponseWriter, status int, data any) {
-	writter.Header().Set("Content-Type", "application/json")
-	writter.WriteHeader(status)
+func respondJSON(writer http.ResponseWriter, status int, data any) {
+	writer.Header().Set("Content-Type", "application/json")
+	writer.WriteHeader(status)
 
 	if data != nil {
-		_ = json.NewEncoder(writter).Encode(data)
+		_ = json.NewEncoder(writer).Encode(data)
 	}
 
-	_, _ = writter.Write([]byte(""))
-
+	_, _ = writer.Write([]byte(""))
 }

@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/fmulet/devboard/internal/domain"
-	"github.com/fmulet/devboard/internal/middlewares"
-	"github.com/fmulet/devboard/internal/usecase"
-	"github.com/fmulet/devboard/internal/validator"
+	"github.com/fmulet/devboard/services/task/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/middlewares"
+	"github.com/fmulet/devboard/services/task/internal/usecase"
+	"github.com/fmulet/devboard/services/task/internal/validator"
 )
 
 // CommentHandler maneja los endpoints de comentarios

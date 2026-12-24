@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/fmulet/devboard/services/workspace/internal/auth"
-	"github.com/fmulet/devboard/services/workspace/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/auth"
+	"github.com/fmulet/devboard/services/task/internal/domain"
 )
 
 type contextKey string

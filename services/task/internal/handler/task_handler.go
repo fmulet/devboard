@@ -6,10 +6,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/fmulet/devboard/internal/domain"
-	"github.com/fmulet/devboard/internal/middlewares"
-	"github.com/fmulet/devboard/internal/usecase"
-	"github.com/fmulet/devboard/internal/validator"
+	"github.com/fmulet/devboard/services/task/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/middlewares"
+	"github.com/fmulet/devboard/services/task/internal/usecase"
+	"github.com/fmulet/devboard/services/task/internal/validator"
 )
 
 // TaskHandler handles task-related HTTP requests.
@@ -245,7 +245,6 @@ func (h *TaskHandler) Assign(w http.ResponseWriter, r *http.Request) {
 		)
 		return
 	}
-
 }
 
 // UpdateStatus updates the status of a task using the command repository.

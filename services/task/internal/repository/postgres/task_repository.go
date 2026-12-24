@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/fmulet/devboard/internal/domain"
-	generated "github.com/fmulet/devboard/internal/repository/postgres/generated"
+	"github.com/fmulet/devboard/services/task/internal/domain"
+	generated "github.com/fmulet/devboard/services/task/internal/repository/postgres/generated"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"

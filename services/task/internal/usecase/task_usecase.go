@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/fmulet/devboard/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/domain"
 )
 
 // TaskCommandRepository defines the interface for task command operations.
@@ -68,7 +68,6 @@ func (uc *TaskUseCase) ListByProjectID(ctx context.Context, projectID string) ([
 
 // Assign assigns a task to a user using the command repository.
 func (uc *TaskUseCase) Assign(ctx context.Context, taskID, userID string) (*domain.Task, error) {
-
 	task, err := uc.queries.GetByID(ctx, taskID)
 	if err != nil {
 		return nil, fmt.Errorf("task not found: %w", err)

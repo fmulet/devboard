@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/fmulet/devboard/internal/domain"
+	"github.com/fmulet/devboard/services/task/internal/domain"
 )
 
 // CommentRepository define lo que CommentUseCase necesita
