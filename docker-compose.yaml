@@ -135,12 +135,14 @@ services:
         container_name: devboard_workspace
         environment:
             WORKSPACE_HTTP_ADDR: ":8082"
+            WORKSPACE_GRPC_ADDR: ":9092"
 
             WORKSPACE_DATABASE_URL: >-
                 postgresql://workspace:workspace@workspace-postgres:5432/workspace?sslmode=disable
             JWT_SECRET: "${JWT_SECRET}"
         ports:
             - "8082:8082"
+            - "9092:9092"
         depends_on:
             workspace-postgres:
                 condition: service_healthy
@@ -158,7 +160,7 @@ services:
             - app
             - workspace-data
 
-#Task
+    #Task
     task-postgres:
         image: postgres:16-alpine
         container_name: devboard_task_postgres
@@ -225,8 +227,6 @@ services:
         networks:
             - app
             - task-data
-
-
 
     # Legacy database
     postgres:

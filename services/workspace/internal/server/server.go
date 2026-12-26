@@ -3,12 +3,9 @@ package server
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
 )
 
 // Server is the HTTP server for the DevBoard application.
@@ -43,29 +40,16 @@ func New(addr string, options ...Option) *Server {
 
 // Start starts the HTTP server.
 func (server *Server) Start() error {
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGTERM, syscall.SIGINT)
-	defer signal.Stop(quit)
+	server.logger.Info("Server starting...", slog.String("addr", server.httpServer.Addr))
+	err := server.httpServer.ListenAndServe()
 
-	serveErr := make(chan error, 1)
-	go func() {
-		server.logger.Info("Server started", slog.String("addr", server.httpServer.Addr))
-		if err := server.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			serveErr <- err
-		}
-	}()
-
-	select {
-	case err := <-serveErr:
-		return err
-	case sig := <-quit:
-		server.logger.Info("Server stopped", slog.String("signal", sig.String()))
-
+	if err != nil && err != http.ErrServerClosed {
+		return fmt.Errorf("serve http: %w", err)
 	}
+	return nil
+}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
+func (server *Server) Shutdown(ctx context.Context) error {
 	if err := server.httpServer.Shutdown(ctx); err != nil {
 		server.logger.Error("Server shutdown error", slog.Any("error", err.Error()))
 		return err

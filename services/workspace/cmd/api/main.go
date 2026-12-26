@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/fmulet/devboard/services/workspace/internal/auth"
@@ -13,6 +15,7 @@ import (
 	"github.com/fmulet/devboard/services/workspace/internal/middlewares"
 	"github.com/fmulet/devboard/services/workspace/internal/repository/postgres"
 	"github.com/fmulet/devboard/services/workspace/internal/server"
+	"github.com/fmulet/devboard/services/workspace/internal/transport/grpc"
 	"github.com/fmulet/devboard/services/workspace/internal/usecase"
 	"github.com/fmulet/devboard/services/workspace/internal/validator"
 )
@@ -60,6 +63,7 @@ func run() error {
 
 	workspaceUseCase := usecase.NewWorkspaceUseCase(workspaceRepository)
 	projectUseCase := usecase.NewProjectUseCase(projectRepository, workspaceRepository)
+	projectAccessUseCase := usecase.NewProjectAccessUseCase(projectRepository, workspaceRepository)
 	validate := validator.NewValidator()
 
 	workspaceHandler := handler.NewWorkspaceHandler(
@@ -74,10 +78,20 @@ func run() error {
 		logger,
 	)
 
+	grpcHandler := grpc.NewHandler(
+		projectAccessUseCase,
+		logger,
+	)
+
 	srv := server.New(cfg.HTTPAddr,
 		server.WithLogger(logger),
 		server.WithReadTimeout(15*time.Second),
 		server.WithWriteTimeout(30*time.Second))
+
+	grpcServer, err := grpc.NewServer(cfg.GRPCAddr, grpcHandler, logger)
+	if err != nil {
+		return err
+	}
 
 	authMiddlewares := middlewares.RequireAuth(tokenVerifier, logger)
 
@@ -139,5 +153,44 @@ func run() error {
 	srv.Use(middlewares.Logger(logger))
 	srv.Use(middlewares.Recovery(logger))
 	logger.Info("Se inició WORKSPACE SERVICE", slog.String("addr", cfg.HTTPAddr))
-	return srv.Start()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	errCh := make(chan error, 2)
+
+	go func() {
+		errCh <- srv.Start()
+	}()
+
+	go func() {
+		errCh <- grpcServer.Serve()
+	}()
+
+	var runErr error
+
+	select {
+	case <-ctx.Done():
+		logger.Info("Señal de apagado para workspace recibida")
+	case err := <-errCh:
+		if err != nil {
+			runErr = err
+			logger.Error("El servidor workspace falló",
+				slog.Any("error", err))
+		}
+	}
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+
+	defer cancel()
+
+	grpcServer.Shutdown(5 * time.Second)
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		logger.Error("http shutdown falló", slog.Any("error", err))
+		if runErr == nil {
+			runErr = err
+		}
+	}
+	return runErr
 }
