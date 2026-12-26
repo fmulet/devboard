@@ -1,13 +1,15 @@
 FROM golang:1.27.5-alpine AS builder
 
-WORKDIR /src
+WORKDIR /src/services/workspace
 
-COPY go.mod go.sum ./
+COPY services/workspace/go.mod services/workspace/go.sum ./
+COPY contracts/go.mod contracts/go.sum /src/contracts/
 
 RUN go mod download \
     && go mod verify
 
-COPY . .
+COPY services/workspace/ .
+COPY contracts /src/contracts
 
 RUN CGO_ENABLED=0 \
     GOOS=linux \

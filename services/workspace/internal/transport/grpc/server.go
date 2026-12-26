@@ -16,6 +16,7 @@ type Server struct {
 	listener net.Listener
 	logger   *slog.Logger
 }
+
 func NewServer(
 	addr string,
 	handler *Handler,
