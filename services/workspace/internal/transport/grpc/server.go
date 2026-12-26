@@ -9,6 +9,7 @@ import (
 	workspacev1 "github.com/fmulet/devboard/contracts/gen/go/devboard/workspace/v1"
 
 	googlegrpc "google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 type Server struct {
@@ -38,6 +39,8 @@ func NewServer(
 		grpcServer,
 		handler,
 	)
+
+	reflection.Register(grpcServer)
 
 	return &Server{
 		server:   grpcServer,
