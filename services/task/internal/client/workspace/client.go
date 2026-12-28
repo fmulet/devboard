@@ -3,7 +3,9 @@ package workspace
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	workspacev1 "github.com/fmulet/devboard/contracts/gen/go/devboard/workspace/v1"
 	"github.com/fmulet/devboard/services/task/internal/domain"
@@ -18,9 +20,14 @@ import (
 type Client struct {
 	connection *grpc.ClientConn
 	client     workspacev1.WorkspaceServiceClient
+	timeout    time.Duration
 }
 
-func NewClient(target string) (*Client, error) {
+func NewClient(target string, timeout time.Duration) (*Client, error) {
+	if timeout <= 0 {
+		return nil, fmt.Errorf("El timeout de GRPC debe ser mayor a 0")
+	}
+
 	connection, err := grpc.NewClient(
 		target,
 		grpc.WithTransportCredentials(
@@ -38,16 +45,24 @@ func NewClient(target string) (*Client, error) {
 	return &Client{
 		connection: connection,
 		client:     workspacev1.NewWorkspaceServiceClient(connection),
+		timeout:    timeout,
 	}, nil
 }
 
 func (client *Client) ValidateProjectAccess(ctx context.Context, projectID string, userID string) (usecase.ProjectAccess, error) {
+	if err := ctx.Err(); err != nil {
+		return usecase.ProjectAccess{}, err
+	}
+
+	rpcCtx, cancel := context.WithTimeout(ctx, client.timeout)
+	defer cancel()
+
 	response, err := client.client.ValidateProjectAccess(ctx, &workspacev1.ValidateProjectAccessRequest{
 		ProjectId: projectID,
 		UserId:    userID,
 	})
 	if err != nil {
-		return usecase.ProjectAccess{}, mapError(err)
+		return usecase.ProjectAccess{}, mapError(rpcCtx, err)
 	}
 
 	return usecase.ProjectAccess{
@@ -62,7 +77,10 @@ func (client *Client) Close() error {
 	return nil
 }
 
-func mapError(err error) error {
+func mapError(ctx context.Context, err error) error {
+	if errors.Is(ctx.Err(), context.Canceled) {
+		return context.Canceled
+	}
 	code := status.Code(err)
 	switch code {
 	case codes.InvalidArgument:
@@ -73,6 +91,8 @@ func mapError(err error) error {
 		return domain.ErrForbidden
 	case codes.Unavailable:
 		return fmt.Errorf("servicio de workspace no disponible: %w", err)
+	case codes.Canceled:
+		return context.Canceled
 	default:
 		return fmt.Errorf("servicio de workspace gRPC falló: %w", err)
 	}

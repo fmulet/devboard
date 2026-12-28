@@ -24,6 +24,12 @@ func RespondError(writer http.ResponseWriter, request *http.Request, logger *slo
 	case errors.Is(err, domain.ErrNotFound):
 		status = http.StatusNotFound
 		message = "not found"
+	case errors.Is(err, domain.ErrDependencyTimeout):
+		status = http.StatusGatewayTimeout
+		message = "dependency timeout"
+	case errors.Is(err, domain.ErrDependencyUnavailable):
+		status = http.StatusServiceUnavailable
+		message = "dependency unavailable"
 	case errors.Is(err, domain.ErrAlreadyExists):
 		status = http.StatusConflict
 		message = "already exists"
