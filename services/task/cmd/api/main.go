@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/fmulet/devboard/services/task/internal/auth"
+	"github.com/fmulet/devboard/services/task/internal/client/workspace"
 	"github.com/fmulet/devboard/services/task/internal/config"
 	"github.com/fmulet/devboard/services/task/internal/handler"
 	"github.com/fmulet/devboard/services/task/internal/middlewares"
@@ -58,7 +59,18 @@ func run() error {
 	taskRepository := postgres.NewTaskRepository(pool)
 	commentRepository := postgres.NewCommentRepository(pool)
 
-	taskUseCase := usecase.NewTaskUseCase(taskRepository, taskRepository)
+	workspaceGRPCClient, err := workspace.NewClient(cfg.WorkspaceGRPCTarget)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		if err := workspaceGRPCClient.Close(); err != nil {
+			logger.Error("Falló al cerrar workspace client", slog.Any("error", err))
+		}
+	}()
+
+	taskUseCase := usecase.NewTaskUseCase(taskRepository, taskRepository, workspaceGRPCClient)
 	commentUseCase := usecase.NewCommentUseCase(commentRepository, taskRepository)
 	validate := validator.NewValidator()
 

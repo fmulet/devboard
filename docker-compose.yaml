@@ -220,6 +220,7 @@ services:
             TASK_DATABASE_URL: >-
                 postgresql://task:task@task-postgres:5432/task?sslmode=disable
             JWT_SECRET: "${JWT_SECRET}"
+            WORKSPACE_GRPC_TARGET: "workspace:9092"
         ports:
             - "8083:8083"
         depends_on:
@@ -228,6 +229,9 @@ services:
 
             task-migrate:
                 condition: service_completed_successfully
+
+            workspace:
+                condition: service_healthy
         healthcheck:
             test: ["CMD", "curl", "-fsS", "http://localhost:8083/health"]
             interval: 10s
