@@ -219,7 +219,7 @@ Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
-  "content": "Comentario creado desde requests.http"
+  "content": "Comentario creado desde requests.rest"
 }
 
 > {% client.global.set("commentId", response.body.id); %}
@@ -232,4 +232,12 @@ Accept: application/json
 ### Task - delete comment
 DELETE {{taskUrl}}/api/v1/comments/{{commentId}}
 Authorization: Bearer {{accessToken}}
+
+### Workspace - validate project access (gRPC)
+GRPC localhost:9092/devboard.workspace.v1.WorkspaceService/ValidateProjectAccess
+
+{
+  "project_id": "9b1f4e40-8ea9-4f36-ad87-8cb06d3f3201",
+  "user_id": "0f877b1d-cd87-47f9-aaaa-2583d6323cdf"
+}
 

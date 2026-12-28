@@ -1,3 +1,4 @@
+// Package workspace provides a client for the workspace service.
 package workspace
 
 import (
