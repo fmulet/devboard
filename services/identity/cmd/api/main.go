@@ -112,6 +112,7 @@ func run() error {
 		server.WithReadTimeout(15*time.Second),
 		server.WithWriteTimeout(30*time.Second))
 
+	// Routes registered through http.ServeMux.
 	srv.RegisterRoutes("GET /health",
 		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 			writer.Header().Set("Content-Type", "application/json")

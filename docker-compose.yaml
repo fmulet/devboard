@@ -19,7 +19,10 @@ services:
             start_period: 5s
         restart: unless-stopped
         networks:
-            - identity-data
+            identity-data:
+                aliases:
+                    - identity-postgres
+            db-host: null
 
     redis:
         image: redis:7-alpine
@@ -37,7 +40,9 @@ services:
             start_period: 5s
         restart: unless-stopped
         networks:
-            - identity-data
+            identity-data:
+                aliases:
+                    - redis
 
     identity-migrate:
         image: migrate/migrate:v4.19.1
@@ -110,7 +115,10 @@ services:
             start_period: 5s
         restart: unless-stopped
         networks:
-            - workspace-data
+            workspace-data:
+                aliases:
+                    - workspace-postgres
+            db-host: null
 
     workspace-migrate:
         image: migrate/migrate:v4.19.1
@@ -180,7 +188,10 @@ services:
             start_period: 5s
         restart: unless-stopped
         networks:
-            - task-data
+            task-data:
+                aliases:
+                    - task-postgres
+            db-host: null
 
     task-migrate:
         image: migrate/migrate:v4.19.1
@@ -261,9 +272,12 @@ networks:
     app:
     identity-data:
         internal: true
+
     workspace-data:
         internal: true
+
     task-data:
         internal: true
+    db-host:
     legacy-data:
         internal: true

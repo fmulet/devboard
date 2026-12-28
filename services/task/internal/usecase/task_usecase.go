@@ -21,20 +21,26 @@ type TaskQueryRepository interface {
 
 // TaskUseCase defines the use case for task operations.
 type TaskUseCase struct {
-	commands TaskCommandRepository
-	queries  TaskQueryRepository
+	commands      TaskCommandRepository
+	queries       TaskQueryRepository
+	projectAccess ProjectAccessChecker
 }
 
 // NewTaskUseCase creates a new TaskUseCase with the given command and query repositories.
-func NewTaskUseCase(commands TaskCommandRepository, queries TaskQueryRepository) *TaskUseCase {
+func NewTaskUseCase(commands TaskCommandRepository, queries TaskQueryRepository, projectAccess ProjectAccessChecker) *TaskUseCase {
 	return &TaskUseCase{
-		commands: commands,
-		queries:  queries,
+		commands:      commands,
+		queries:       queries,
+		projectAccess: projectAccess,
 	}
 }
 
 // Create creates a new task using the command repository.
 func (uc *TaskUseCase) Create(ctx context.Context, projectID, title, createBy string) (*domain.Task, error) {
+	_, err := uc.projectAccess.ValidateProjectAccess(ctx, projectID, createBy)
+	if err != nil {
+		return nil, err
+	}
 	task := domain.NewTask(projectID, title, createBy)
 	if err := uc.commands.Create(ctx, task); err != nil {
 		return nil, fmt.Errorf("task creating: %w", err)

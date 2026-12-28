@@ -15,7 +15,7 @@ TASK_MAIN_PATH=./services/task/cmd/api
 TASK_DB_URL=postgresql://task:task@localhost:5435/task?sslmode=disable
 TASK_MIGRATE_PATH=./services/task/migrations
 
-.PHONY: run run-identity run-workspace run-task check-monolith-imports build test lint migrate-up migrate-identity-up migrate-workspace-up migrate-task-up migrate-down migrate-task-down migrate-create migrate-create-workspace migrate-create-task generate tidy help docs dev-init
+.PHONY: run run-identity run-workspace run-task check-monolith-imports build test lint migrate-up migrate-identity-up migrate-workspace-up migrate-task-up migrate-down migrate-task-down migrate-create migrate-create-workspace migrate-create-task generate tidy help docs dev-init kiri-db-repair
 
 ## run: correr la aplicación
 run:
@@ -110,6 +110,37 @@ help:
 ## docker-up: levantar los servicios de desarrollo
 docker-up:
 	docker compose up -d
+
+## kiri-db-repair: recrear PostgreSQL con puertos locales cuando Kiri los pierde
+kiri-db-repair:
+	@test "$$(docker context show)" = "kiri" || { echo "Error: selecciona el contexto kiri con 'docker context use kiri'"; exit 1; }
+	@docker network inspect devboard_db-host >/dev/null 2>&1 || docker network create devboard_db-host >/dev/null
+	@docker rm -f devboard_identity_postgres devboard_workspace_postgres devboard_task_postgres >/dev/null 2>&1 || true
+	@docker run -d --name devboard_identity_postgres --restart unless-stopped \
+		--network devboard_db-host \
+		-p 127.0.0.1:5433:5432 \
+		-e POSTGRES_USER=identity -e POSTGRES_PASSWORD=identity -e POSTGRES_DB=identity \
+		-v devboard_identity_postgres_data:/var/lib/postgresql/data \
+		--health-cmd='pg_isready -U identity -d identity' --health-interval=5s --health-timeout=5s --health-retries=5 \
+		postgres:16-alpine >/dev/null
+	@docker network connect --alias identity-postgres devboard_identity-data devboard_identity_postgres
+	@docker run -d --name devboard_workspace_postgres --restart unless-stopped \
+		--network devboard_db-host \
+		-p 127.0.0.1:5434:5432 \
+		-e POSTGRES_USER=workspace -e POSTGRES_PASSWORD=workspace -e POSTGRES_DB=workspace \
+		-v devboard_workspace_postgres_data:/var/lib/postgresql/data \
+		--health-cmd='pg_isready -U workspace -d workspace' --health-interval=5s --health-timeout=5s --health-retries=5 \
+		postgres:16-alpine >/dev/null
+	@docker network connect --alias workspace-postgres devboard_workspace-data devboard_workspace_postgres
+	@docker run -d --name devboard_task_postgres --restart unless-stopped \
+		--network devboard_db-host \
+		-p 127.0.0.1:5435:5432 \
+		-e POSTGRES_USER=task -e POSTGRES_PASSWORD=task -e POSTGRES_DB=task \
+		-v devboard_task_postgres_data:/var/lib/postgresql/data \
+		--health-cmd='pg_isready -U task -d task' --health-interval=5s --health-timeout=5s --health-retries=5 \
+		postgres:16-alpine >/dev/null
+	@docker network connect --alias task-postgres devboard_task-data devboard_task_postgres
+	@echo "PostgreSQL de Kiri recreado con puertos 5433, 5434 y 5435"
 
 ## dev-init: levantar dependencias y aplicar migraciones
 dev-init:
