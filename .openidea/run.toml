@@ -11,5 +11,5 @@ params = { goKind = "build", runAfterBuild = "true", scope = "package", target =
 id = "docker:compose:docker-compose.yaml"
 name = "docker-compose.yaml: Compose Deployment"
 kind = "docker-compose"
-command = "docker compose -f docker-compose.yaml up -d --force-recreate"
-params = { connection = "default", detach = "true", files = "docker-compose.yaml", upOptions = "--force-recreate" }
+command = "docker compose -f docker-compose.yaml up -d --build --force-recreate"
+params = { build = "true", connection = "default", detach = "true", files = "docker-compose.yaml", upOptions = "--force-recreate" }

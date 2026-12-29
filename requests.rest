@@ -3,6 +3,7 @@
 @workspaceUrl = http://localhost:8082
 @taskUrl = http://localhost:8083
 @monolithUrl = http://localhost:8080
+@grpcHostWorkspace = http://localhost:9092
 @email = ana@example.com
 @password = Password123!
 @userName = DevBoard User
@@ -240,4 +241,12 @@ GRPC localhost:9092/devboard.workspace.v1.WorkspaceService/ValidateProjectAccess
   "project_id": "9b1f4e40-8ea9-4f36-ad87-8cb06d3f3201",
   "user_id": "0f877b1d-cd87-47f9-aaaa-2583d6323cdf"
 }
+
+### Workspace - gRPC health
+GRPC {{grpcHostWorkspace}}/grpc.health.v1.Health/Check
+
+{
+  "service": ""
+}
+
 

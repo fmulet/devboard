@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	workspacev1 "github.com/fmulet/devboard/contracts/gen/go/devboard/workspace/v1"
@@ -23,7 +24,7 @@ type Client struct {
 	timeout    time.Duration
 }
 
-func NewClient(target string, timeout time.Duration) (*Client, error) {
+func NewClient(target string, timeout time.Duration, logger *slog.Logger) (*Client, error) {
 	if timeout <= 0 {
 		return nil, fmt.Errorf("El timeout de GRPC debe ser mayor a 0")
 	}
@@ -32,6 +33,10 @@ func NewClient(target string, timeout time.Duration) (*Client, error) {
 		target,
 		grpc.WithTransportCredentials(
 			insecure.NewCredentials(),
+		),
+		grpc.WithChainUnaryInterceptor(
+			callerServiceUnaryInterceptor("task"),
+			loggingUnaryClientInterceptor(logger),
 		),
 	)
 	if err != nil {
@@ -57,7 +62,7 @@ func (client *Client) ValidateProjectAccess(ctx context.Context, projectID strin
 	rpcCtx, cancel := context.WithTimeout(ctx, client.timeout)
 	defer cancel()
 
-	response, err := client.client.ValidateProjectAccess(ctx, &workspacev1.ValidateProjectAccessRequest{
+	response, err := client.client.ValidateProjectAccess(rpcCtx, &workspacev1.ValidateProjectAccessRequest{
 		ProjectId: projectID,
 		UserId:    userID,
 	})
@@ -83,14 +88,16 @@ func mapError(ctx context.Context, err error) error {
 	}
 	code := status.Code(err)
 	switch code {
+	case codes.DeadlineExceeded:
+		return domain.ErrDependencyTimeout
+	case codes.Unavailable:
+		return domain.ErrDependencyUnavailable
 	case codes.InvalidArgument:
 		return domain.ErrInvalidInput
 	case codes.NotFound:
 		return domain.ErrNotFound
 	case codes.PermissionDenied:
 		return domain.ErrForbidden
-	case codes.Unavailable:
-		return fmt.Errorf("servicio de workspace no disponible: %w", err)
 	case codes.Canceled:
 		return context.Canceled
 	default:

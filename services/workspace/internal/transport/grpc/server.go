@@ -9,13 +9,16 @@ import (
 	workspacev1 "github.com/fmulet/devboard/contracts/gen/go/devboard/workspace/v1"
 
 	googlegrpc "google.golang.org/grpc"
+	"google.golang.org/grpc/health"
+	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 )
 
 type Server struct {
-	server   *googlegrpc.Server
-	listener net.Listener
-	logger   *slog.Logger
+	server       *googlegrpc.Server
+	healthServer *health.Server
+	listener     net.Listener
+	logger       *slog.Logger
 }
 
 func NewServer(
@@ -33,19 +36,31 @@ func NewServer(
 			)
 	}
 
-	grpcServer := googlegrpc.NewServer()
+	grpcServer := googlegrpc.NewServer(
+		googlegrpc.ChainUnaryInterceptor(
+			loggingUnaryServerInterceptor(logger),
+		),
+	)
 
 	workspacev1.RegisterWorkspaceServiceServer(
 		grpcServer,
 		handler,
 	)
 
+	healthServer := health.NewServer()
+
+	grpc_health_v1.RegisterHealthServer(grpcServer, healthServer)
+
+	healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
+	healthServer.SetServingStatus(workspacev1.WorkspaceService_ServiceDesc.ServiceName, grpc_health_v1.HealthCheckResponse_SERVING)
+
 	reflection.Register(grpcServer)
 
 	return &Server{
-		server:   grpcServer,
-		listener: listener,
-		logger:   logger,
+		server:       grpcServer,
+		healthServer: healthServer,
+		listener:     listener,
+		logger:       logger,
 	}, nil
 }
 
@@ -70,6 +85,8 @@ func (server *Server) Serve() error {
 
 func (server *Server) Shutdown(timeout time.Duration) {
 	done := make(chan struct{})
+
+	server.healthServer.Shutdown()
 
 	go func() {
 		server.server.GracefulStop()
