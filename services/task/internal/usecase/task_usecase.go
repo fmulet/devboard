@@ -49,8 +49,8 @@ func (uc *TaskUseCase) Create(ctx context.Context, projectID, title, createBy st
 }
 
 // UpdateTaskStatus updates the status of a task using the command repository.
-func (uc *TaskUseCase) UpdateTaskStatus(ctx context.Context, taskID string, status domain.TaskStatus) (*domain.Task, error) {
-	task, err := uc.queries.GetByID(ctx, taskID)
+func (uc *TaskUseCase) UpdateTaskStatus(ctx context.Context, taskID string, status domain.TaskStatus, requesterID string) (*domain.Task, error) {
+	task, err := uc.GetTask(ctx, taskID, requesterID)
 	if err != nil {
 		return nil, fmt.Errorf("task not found: %w", err)
 	}
@@ -64,7 +64,15 @@ func (uc *TaskUseCase) UpdateTaskStatus(ctx context.Context, taskID string, stat
 }
 
 // ListByProjectID lists all tasks for a given project ID using the query repository.
-func (uc *TaskUseCase) ListByProjectID(ctx context.Context, projectID string) ([]*domain.Task, error) {
+func (uc *TaskUseCase) ListByProjectID(ctx context.Context, projectID string, requesterID string) ([]*domain.Task, error) {
+	if requesterID == "" {
+		return nil, domain.ErrUnauthorized
+	}
+
+	_, err := uc.projectAccess.ValidateProjectAccess(ctx, projectID, requesterID)
+	if err != nil {
+		return nil, err
+	}
 	tasks, err := uc.queries.ListByProjectID(ctx, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("task listing: %w", err)
@@ -88,10 +96,16 @@ func (uc *TaskUseCase) Assign(ctx context.Context, taskID, userID string) (*doma
 }
 
 // GetTask retrieves a task by its ID using the query repository.
-func (uc *TaskUseCase) GetTask(ctx context.Context, taskID string) (*domain.Task, error) {
+func (uc *TaskUseCase) GetTask(ctx context.Context, taskID string, requesterID string) (*domain.Task, error) {
 	task, err := uc.queries.GetByID(ctx, taskID)
 	if err != nil {
 		return nil, fmt.Errorf("task not found: %w", err)
 	}
+
+	_, err = uc.projectAccess.ValidateProjectAccess(ctx, task.ProjectID, requesterID)
+	if err != nil {
+		return nil, fmt.Errorf("Validando acceso a la tarea %s: %w", taskID, err)
+	}
+
 	return task, nil
 }

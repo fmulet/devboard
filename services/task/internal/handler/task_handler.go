@@ -140,12 +140,23 @@ func (h *TaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 // @Param id path string true "Task ID"
 // @Success 200 {object} taskResponse
 // @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Router /tasks/{id} [GET]
 // @Security BearerAuth
 func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
+	requesterID := middlewares.GetUserID(r)
+	if requesterID == "" {
+		RespondError(w, r, h.logger, domain.ErrUnauthorized)
+		return
+	}
+
 	taskID := r.PathValue("id")
 
-	task, err := h.usercase.GetTask(r.Context(), taskID)
+	task, err := h.usercase.GetTask(r.Context(), taskID, requesterID)
 	if err != nil {
 		RespondError(w, r, h.logger, err)
 		return
@@ -172,11 +183,22 @@ func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
 // @Param id path string true "Project ID"
 // @Success 200 {object} PaginatedResponse[taskResponse]
 // @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Router /projects/{id}/tasks [GET]
 // @Security BearerAuth
 func (h *TaskHandler) ListByProjectID(w http.ResponseWriter, r *http.Request) {
+	requesterID := middlewares.GetUserID(r)
+	if requesterID == "" {
+		RespondError(w, r, h.logger, domain.ErrUnauthorized)
+		return
+	}
+
 	projectID := r.PathValue("id")
-	tasks, err := h.usercase.ListByProjectID(r.Context(), projectID)
+	tasks, err := h.usercase.ListByProjectID(r.Context(), projectID, requesterID)
 	if err != nil {
 		RespondError(w, r, h.logger, err)
 		return
@@ -263,9 +285,19 @@ func (h *TaskHandler) Assign(w http.ResponseWriter, r *http.Request) {
 // @Param request body updateStatusRequest true "Update status request"
 // @Success 200 {object} taskResponse
 // @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Router /tasks/{id}/status [PUT]
 // @Security BearerAuth
 func (h *TaskHandler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
+	requesterID := middlewares.GetUserID(r)
+	if requesterID == "" {
+		RespondError(w, r, h.logger, domain.ErrUnauthorized)
+		return
+	}
 	taskID := r.PathValue("id")
 	var req updateStatusRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -285,7 +317,7 @@ func (h *TaskHandler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	task, err := h.usercase.UpdateTaskStatus(r.Context(), taskID, req.Status)
+	task, err := h.usercase.UpdateTaskStatus(r.Context(), taskID, req.Status, requesterID)
 	if err != nil {
 		RespondError(w, r, h.logger, err)
 		return
