@@ -58,6 +58,11 @@ func toCommentResponse(c *domain.Comment) commentResponse {
 // @Param       id      path     string               true "ID de la tarea"
 // @Param       request body     createCommentRequest true "Contenido"
 // @Success     201     {object} commentResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Security    BearerAuth
 // @Router      /tasks/{id}/comments [post]
 func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
@@ -103,12 +108,22 @@ func (h *CommentHandler) Create(w http.ResponseWriter, r *http.Request) {
 // @Produce     json
 // @Param       id  path     string true "ID de la tarea"
 // @Success     200 {object} PaginatedResponse[commentResponse]
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Security    BearerAuth
 // @Router      /tasks/{id}/comments [get]
 func (h *CommentHandler) ListByTask(w http.ResponseWriter, r *http.Request) {
+	requesterID := middlewares.GetUserID(r)
+	if requesterID == "" {
+		RespondError(w, r, h.logger, domain.ErrUnauthorized)
+		return
+	}
 	taskID := r.PathValue("id")
 
-	comments, err := h.usecase.ListTaskComments(r.Context(), taskID)
+	comments, err := h.usecase.ListTaskComments(r.Context(), taskID, requesterID)
 	if err != nil {
 		RespondError(w, r, h.logger, err)
 		return

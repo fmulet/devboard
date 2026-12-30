@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/fmulet/devboard/services/task/internal/domain"
@@ -81,10 +82,20 @@ func (uc *TaskUseCase) ListByProjectID(ctx context.Context, projectID string, re
 }
 
 // Assign assigns a task to a user using the command repository.
-func (uc *TaskUseCase) Assign(ctx context.Context, taskID, userID string) (*domain.Task, error) {
-	task, err := uc.queries.GetByID(ctx, taskID)
+func (uc *TaskUseCase) Assign(ctx context.Context, taskID, userID string, requesterID string) (*domain.Task, error) {
+	task, err := uc.GetTask(ctx, taskID, requesterID)
 	if err != nil {
 		return nil, fmt.Errorf("task not found: %w", err)
+	}
+	if userID == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	_, err = uc.projectAccess.ValidateProjectAccess(ctx, task.ProjectID, userID)
+	if err != nil {
+		if errors.Is(err, domain.ErrForbidden) {
+			return nil, fmt.Errorf("el usuario asignado debe pertenecer al workspace del proyecto: %w", domain.ErrInvalidInput)
+		}
+		return nil, fmt.Errorf("validando destinatario de la tarea %s: %w", taskID, err)
 	}
 	if err := task.AssignTo(userID); err != nil {
 		return nil, fmt.Errorf("task assigning: %w", err)
@@ -101,7 +112,9 @@ func (uc *TaskUseCase) GetTask(ctx context.Context, taskID string, requesterID s
 	if err != nil {
 		return nil, fmt.Errorf("task not found: %w", err)
 	}
-
+	if requesterID == "" {
+		return nil, domain.ErrUnauthorized
+	}
 	_, err = uc.projectAccess.ValidateProjectAccess(ctx, task.ProjectID, requesterID)
 	if err != nil {
 		return nil, fmt.Errorf("Validando acceso a la tarea %s: %w", taskID, err)

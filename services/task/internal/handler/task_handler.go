@@ -233,9 +233,19 @@ func (h *TaskHandler) ListByProjectID(w http.ResponseWriter, r *http.Request) {
 // @Param req body assignTaskRequest true "Assign Task Request"
 // @Success 200 {object} taskResponse
 // @Failure 400 {object} errorResponse
+// @Failure 401 {object} errorResponse
+// @Failure 403 {object} errorResponse
+// @Failure 404 {object} errorResponse
+// @Failure 503 {object} errorResponse
+// @Failure 504 {object} errorResponse
 // @Router /tasks/{id}/assign [PUT]
 // @Security BearerAuth
 func (h *TaskHandler) Assign(w http.ResponseWriter, r *http.Request) {
+	requesterID := middlewares.GetUserID(r)
+	if requesterID == "" {
+		RespondError(w, r, h.logger, domain.ErrUnauthorized)
+		return
+	}
 	taskID := r.PathValue("id")
 
 	var req assignTaskRequest
@@ -257,7 +267,7 @@ func (h *TaskHandler) Assign(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tasks, err := h.usercase.Assign(r.Context(), taskID, req.AssigneeID)
+	tasks, err := h.usercase.Assign(r.Context(), taskID, req.AssigneeID, requesterID)
 	if err != nil {
 		RespondError(w, r, h.logger, err)
 		return

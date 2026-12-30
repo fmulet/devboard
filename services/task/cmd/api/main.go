@@ -71,7 +71,7 @@ func run() error {
 	}()
 
 	taskUseCase := usecase.NewTaskUseCase(taskRepository, taskRepository, workspaceGRPCClient)
-	commentUseCase := usecase.NewCommentUseCase(commentRepository, taskRepository)
+	commentUseCase := usecase.NewCommentUseCase(commentRepository, taskUseCase)
 	validate := validator.NewValidator()
 
 	taskHandler := handler.NewTaskHandler(

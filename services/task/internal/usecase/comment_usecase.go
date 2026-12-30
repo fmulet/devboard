@@ -16,28 +16,35 @@ type CommentRepository interface {
 	Delete(ctx context.Context, id string) error
 }
 
+type AuthorizedTaskReader interface {
+	GetTask(ctx context.Context, taskID string, requesterID string) (*domain.Task, error)
+}
+
 // CommentUseCase orquesta las operaciones de comentarios
 type CommentUseCase struct {
 	commentRepo CommentRepository
-	taskQuery   TaskQueryRepository
+	taskAccess  AuthorizedTaskReader
 }
 
 // NewCommentUseCase constructor
-func NewCommentUseCase(commentRepo CommentRepository, taskQuery TaskQueryRepository) *CommentUseCase {
+func NewCommentUseCase(commentRepo CommentRepository, taskAccess AuthorizedTaskReader) *CommentUseCase {
 	return &CommentUseCase{
 		commentRepo: commentRepo,
-		taskQuery:   taskQuery,
+		taskAccess:  taskAccess,
 	}
 }
 
 // CreateComment agrega un comentario a una tarea.
 func (uc *CommentUseCase) CreateComment(ctx context.Context, taskID, authorID, content string) (*domain.Comment, error) {
-	_, err := uc.taskQuery.GetByID(ctx, taskID)
+	if authorID == "" {
+		return nil, domain.ErrUnauthorized
+	}
+	task, err := uc.taskAccess.GetTask(ctx, taskID, authorID)
 	if err != nil {
 		return nil, fmt.Errorf("task not found")
 	}
 
-	comment, err := domain.NewComment(taskID, authorID, content)
+	comment, err := domain.NewComment(task.ID, authorID, content)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create comment: %w", err)
 	}
@@ -49,8 +56,16 @@ func (uc *CommentUseCase) CreateComment(ctx context.Context, taskID, authorID, c
 }
 
 // ListTaskComments lista los comentarios de una tarea
-func (uc *CommentUseCase) ListTaskComments(ctx context.Context, taskID string) ([]*domain.Comment, error) {
-	comments, err := uc.commentRepo.ListByTask(ctx, taskID)
+func (uc *CommentUseCase) ListTaskComments(ctx context.Context, taskID string, requesterID string) ([]*domain.Comment, error) {
+	if requesterID == "" {
+		return nil, domain.ErrUnauthorized
+	}
+
+	task, err := uc.taskAccess.GetTask(ctx, taskID, requesterID)
+	if err != nil {
+		return nil, fmt.Errorf("validando acceso a la tarea: %w", err)
+	}
+	comments, err := uc.commentRepo.ListByTask(ctx, task.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list comments: %w", err)
 	}

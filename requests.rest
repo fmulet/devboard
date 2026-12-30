@@ -4,7 +4,7 @@
 @taskUrl = http://localhost:8083
 @monolithUrl = http://localhost:8080
 @grpcHostWorkspace = http://localhost:9092
-@email = ana@example.com
+@email = ana@example.cl
 @password = Password123!
 @userName = DevBoard User
 @assigneeId = 26ef27f6-c6d4-42a8-8ca9-4fdd3d7e727a

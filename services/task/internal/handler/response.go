@@ -42,6 +42,9 @@ func RespondError(writer http.ResponseWriter, request *http.Request, logger *slo
 	case errors.Is(err, domain.ErrUnauthorized):
 		status = http.StatusUnauthorized
 		message = "unauthorized"
+	case errors.Is(err, domain.ErrTaskNotAssignable):
+		status = http.StatusConflict
+		message = "task not assignable"
 	default:
 		status = http.StatusInternalServerError
 		message = "internal server error"
