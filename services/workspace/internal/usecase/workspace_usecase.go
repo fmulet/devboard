@@ -3,6 +3,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/fmulet/devboard/services/workspace/internal/domain"
@@ -10,7 +11,7 @@ import (
 
 // WorkspaceRepository define lo que WorkspaceUseCase necesita del repositorio
 type WorkspaceRepository interface {
-	CreateWorkspace(ctx context.Context, ws *domain.Workspace) error
+	CreateWorkspaceWithMember(ctx context.Context, ws *domain.Workspace, member *domain.WorkspaceMember) error
 	GetWorkspaceByID(ctx context.Context, id string) (*domain.Workspace, error)
 	GetWorkspaceBySlug(ctx context.Context, slug string) (*domain.Workspace, error)
 	ListWorkspacesByUser(ctx context.Context, userID string) ([]*domain.Workspace, error)
@@ -32,18 +33,12 @@ func NewWorkspaceUseCase(repo WorkspaceRepository) *WorkspaceUseCase {
 
 // CreateWorkspace crea un workspace y agrega al creador como admin
 func (uc *WorkspaceUseCase) CreateWorkspace(ctx context.Context, name, description, createdBy string) (*domain.Workspace, error) {
-	slug := domain.GenerateSlug(name)
-	if _, err := uc.repo.GetWorkspaceBySlug(ctx, slug); err == nil {
-		return nil, fmt.Errorf("workspace creating: %w", domain.ErrAlreadyExists)
-	}
 	ws := domain.NewWorkspace(name, description, createdBy)
-	if err := uc.repo.CreateWorkspace(ctx, ws); err != nil {
-		return nil, fmt.Errorf("workspace creating: %w", err)
-	}
 	member := domain.NewWorkspaceMember(ws.ID, createdBy, domain.WorkspaceRoleAdmin)
-	if err := uc.repo.AddMember(ctx, member); err != nil {
+	if err := uc.repo.CreateWorkspaceWithMember(ctx, ws, member); err != nil {
 		return nil, fmt.Errorf("workspace creating: %w", err)
 	}
+
 	return ws, nil
 }
 
@@ -109,8 +104,12 @@ func (uc *WorkspaceUseCase) RemoveMember(ctx context.Context, workspaceID, reque
 // requireMember verifica que el usuario sea miembro del workspace.
 func (uc *WorkspaceUseCase) requireMember(ctx context.Context, workspaceID, userID string) error {
 	_, err := uc.repo.GetMember(ctx, workspaceID, userID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return fmt.Errorf("acceso al workspace denegado: %w", domain.ErrForbidden)
+	}
+
 	if err != nil {
-		return fmt.Errorf("workspace getting: %w", err)
+		return fmt.Errorf("verificando membresía del workspace: %w", err)
 	}
 
 	return nil
@@ -119,11 +118,17 @@ func (uc *WorkspaceUseCase) requireMember(ctx context.Context, workspaceID, user
 // requireAdmin verifica que el usuario sea admin del workspace.
 func (uc *WorkspaceUseCase) requireAdmin(ctx context.Context, workspaceID, userID string) error {
 	member, err := uc.repo.GetMember(ctx, workspaceID, userID)
-	if err != nil {
-		return fmt.Errorf("workspace getting member: %w", err)
+	if errors.Is(err, domain.ErrNotFound) {
+		return fmt.Errorf("acceso al workspace denegado: %w", err)
 	}
+
+	if err != nil {
+		return fmt.Errorf("verificando admin del workspace: %w", err)
+	}
+
 	if member.Role != domain.WorkspaceRoleAdmin {
 		return fmt.Errorf("workspace require admin: %w", err)
 	}
+
 	return nil
 }

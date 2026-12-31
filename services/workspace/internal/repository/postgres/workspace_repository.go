@@ -5,9 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	generated "github.com/fmulet/devboard/services/workspace/internal/repository/postgres/generated"
 	"github.com/fmulet/devboard/services/workspace/internal/domain"
+	generated "github.com/fmulet/devboard/services/workspace/internal/repository/postgres/generated"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,24 +27,61 @@ func NewWorkspaceRepository(pool *pgxpool.Pool) *WorkspaceRepository {
 	}
 }
 
-// CreateWorkspace guarda un workspace en PostgreSQL
-func (r *WorkspaceRepository) CreateWorkspace(ctx context.Context, ws *domain.Workspace) error {
-	var createdBy pgtype.UUID
+// CreateWorkspaceWithMember guarda un workspace en PostgreSQL
+func (r *WorkspaceRepository) CreateWorkspaceWithMember(ctx context.Context, ws *domain.Workspace, member *domain.WorkspaceMember) error {
+	var createdBy, userID pgtype.UUID
 	if err := createdBy.Scan(ws.CreatedBy); err != nil {
 		return fmt.Errorf("created_by inválido: %w", domain.ErrInvalidInput)
 	}
-	result, err := r.queries.CreateWorkspace(ctx, generated.CreateWorkspaceParams{
+	if err := userID.Scan(member.UserID); err != nil {
+		return fmt.Errorf("user_id inválido: %w", domain.ErrInvalidInput)
+	}
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
+
+	queries := r.queries.WithTx(tx)
+
+	workspaceRow, err := queries.CreateWorkspace(ctx, generated.CreateWorkspaceParams{
 		Name:        ws.Name,
 		Slug:        ws.Slug,
 		Description: ws.Description,
 		CreatedBy:   createdBy,
 	})
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == "workspace_slug_key" {
+			return fmt.Errorf("workspace con slug %q: %w", ws.Slug, domain.ErrAlreadyExists)
+		}
+
 		return fmt.Errorf("workspace insert in DB: %w", err)
 	}
-	ws.ID = result.ID.String()
-	ws.CreatedAt = result.CreatedAt.Time
-	ws.UpdatedAt = result.UpdatedAt.Time
+
+	memberRow, err := queries.AddWorkspaceMember(ctx, generated.AddWorkspaceMemberParams{
+		WorkspaceID: workspaceRow.ID,
+		UserID:      userID,
+		Role:        string(member.Role),
+	})
+	if err != nil {
+		return fmt.Errorf("workspace member insert in DB: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit transaction: %w", err)
+	}
+
+	ws.ID = workspaceRow.ID.String()
+	ws.CreatedAt = workspaceRow.CreatedAt.Time
+	ws.UpdatedAt = workspaceRow.UpdatedAt.Time
+
+	member.ID = memberRow.ID.String()
+	member.WorkspaceID = memberRow.ID.String()
+	member.JoinedAt = memberRow.JoinedAt.Time
+
 	return nil
 }
 
@@ -125,10 +163,10 @@ func (r *WorkspaceRepository) GetMember(ctx context.Context, workspaceID, userID
 	var pgWsID, pgUserID pgtype.UUID
 
 	if err := pgWsID.Scan(workspaceID); err != nil {
-		return nil, fmt.Errorf("workspace_id inválido: %w", domain.ErrNotFound)
+		return nil, fmt.Errorf("workspace_id inválido: %w", domain.ErrInvalidInput)
 	}
 	if err := pgUserID.Scan(userID); err != nil {
-		return nil, fmt.Errorf("user_id inválido: %w", domain.ErrNotFound)
+		return nil, fmt.Errorf("user_id inválido: %w", domain.ErrInvalidInput)
 	}
 
 	result, err := r.queries.GetWorkspaceMember(ctx, generated.GetWorkspaceMemberParams{
