@@ -234,6 +234,12 @@ Accept: application/json
 DELETE {{taskUrl}}/api/v1/comments/{{commentId}}
 Authorization: Bearer {{accessToken}}
 
+### Get resources
+GET {{taskUrl}}/api/v1/auth/no-existe
+Accept: application/json
+
+
+
 ### Workspace - validate project access (gRPC)
 GRPC localhost:9092/devboard.workspace.v1.WorkspaceService/ValidateProjectAccess
 
